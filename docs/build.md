@@ -63,12 +63,11 @@ The executable is `build/pushk2scn1svg`.
 
 A successful run prints `Data successfully saved to ...` three times and
 returns exit code `0`. CLI rules and exit codes are documented in
-[`rules/CMDLine.md`](../rules/CMDLine.md); troubleshooting is in
-[troubleshooting.md](troubleshooting.md).
+[cli.md](cli.md); troubleshooting is in [troubleshooting.md](troubleshooting.md).
 
 ## 6. Automated CLI smoke test
 
-`tests/cli_smoke.sh` checks the CLI contract from `rules/CMDLine.md` against
+`tests/cli_smoke.sh` checks the CLI contract from `docs/cli.md` against
 the built binary. It runs every sample from `data/`, all rejected cases,
 verifies the produced SVG (non-empty, well-formed, terminated by `</svg>`),
 the SHA-256 in the DNA footers, `-wndsz` independence of the window sheet,

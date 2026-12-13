@@ -53,6 +53,7 @@ The code is a working prototype; the following items are known.
   `int`/`float` conversions in `vhsvgdraw.cpp`.
 - Doxygen coverage is partial: `VHBlockStat`, `Colors`, `VHWideRangeScan` and
   `VHKeyFingerPrint` methods have few or empty comments.
-- The per-class folder rule from `AGENTS.md` is not followed by `datasource`,
+- The per-class folder rule from the local `AGENTS.md` (not tracked in git) is
+  not followed by `datasource`,
   `widerange`, `generatewnd` and `generatedna`; `colors`, `vhsvgdraw` and `svgtools` already follow it.
 - `tmp/` still contains early drafts that duplicate submodule headers.

@@ -2,7 +2,7 @@
 # ======================================================================================
 # CLI smoke test for pushk2scn1svg
 #
-# Runs the command-line contract described in rules/CMDLine.md against a built
+# Runs the command-line contract described in docs/cli.md against a built
 # binary: exit codes, produced artifacts, SVG well-formedness, footer SHA-256,
 # window-sheet independence from -wndsz and version consistency with CMakeLists.
 #

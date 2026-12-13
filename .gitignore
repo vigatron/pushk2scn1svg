@@ -1,2 +1,7 @@
 build
 tmp
+
+# Local-only agent instructions and per-class requirement documents.
+# Intentionally not tracked in git; kept on disk.
+/AGENTS.md
+/rules/

@@ -64,7 +64,7 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>]
 rejected by the argument parser, and values outside `2..256` are rejected by
 the parser's range check. `-outfolder` is created automatically, including
 missing parent directories; if creation fails, the tool exits with code `1`.
-Full CLI rules are in [`rules/CMDLine.md`](rules/CMDLine.md).
+Full CLI rules are in [`docs/cli.md`](docs/cli.md).
 
 ```sh
 ./build/pushk2scn1svg -fname data/backobjs_recombo.cells -wndsz 128
@@ -225,6 +225,8 @@ XML-safe text and verified saving; `vhappcore` knows all of them.
   invariants.
 - [Known limitations](docs/known_limitations.md) — current known issues.
 - [Troubleshooting](docs/troubleshooting.md) — message / symptom table.
+- [CLI contract](docs/cli.md) — syntax, options, parsing rules, validation and
+  exit codes (`rules/CMDLine.md` is a local pointer to it).
 - [CLI smoke test](tests/cli_smoke.sh) — automated check of the CLI contract
   (`cmake --build build --target cli_smoke`).
 
@@ -233,10 +235,9 @@ XML-safe text and verified saving; `vhappcore` knows all of them.
 ```text
 CMakeLists.txt              build definition
 README.md                   this file
-AGENTS.md                   rules for contributors / AI agents
 data/                       sample binary assets
-docs/                       deep-dive documentation
-rules/                      per-class requirement documents
+docs/                       deep-dive documentation (docs/cli.md — CLI contract)
+rules/                      per-class requirement documents (local only, not tracked)
 tests/                      CLI smoke test (tests/cli_smoke.sh)
 src/main.cpp                entry point
 src/mods/                   first-party modules
@@ -268,12 +269,14 @@ See [Performance](docs/performance.md) for details.
 - C++17, `#pragma once`, no exceptions thrown explicitly in project code;
   errors use `verr` / `vok` / `verror()` / `verrmsg()` from `vhlibplatform`.
 - Class `.hpp` and `.cpp` files live in `src/mods/<classname>/` where
-  `<classname>` is the lower-case class name; `rules/` documents deviations.
+  `<classname>` is the lower-case class name; the local `rules/` folder
+  documents deviations (local-only, not tracked in git).
 - Every class method should carry a Doxygen comment (`@brief`, `@param`,
   `@return`).
 - `src/extmods/` is read-only: it contains git submodules and must never be
-  edited, only read for API reference. `rules/` is the requirement source of
-  truth; code changes must keep the corresponding document in sync.
+  edited, only read for API reference. The local `rules/` folder is the
+  requirement source of truth for maintainers; code changes must keep the
+  corresponding document in sync.
 
 ## License
 
