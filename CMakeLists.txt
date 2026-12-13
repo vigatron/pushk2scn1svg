@@ -88,3 +88,33 @@ target_link_libraries(${PROJECT_NAME}
     vhlib_fsys
     vhlib_svg
 )
+
+# ------------------------------------------------------------------------------------
+# CLI smoke test — tests/cli_smoke.sh (see docs/build.md)
+#   cmake --build build --target cli_smoke
+#   ctest --test-dir build -R cli_smoke --output-on-failure
+# ------------------------------------------------------------------------------------
+find_program(BASH_PROGRAM bash)
+
+if(BASH_PROGRAM)
+    enable_testing()
+
+    add_test(NAME cli_smoke
+        COMMAND ${BASH_PROGRAM} "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_smoke.sh"
+                --binary $<TARGET_FILE:${PROJECT_NAME}>
+                --source-dir "${CMAKE_CURRENT_SOURCE_DIR}"
+                --out "${CMAKE_CURRENT_BINARY_DIR}/cli_smoke"
+    )
+
+    add_custom_target(cli_smoke
+        COMMAND ${BASH_PROGRAM} "${CMAKE_CURRENT_SOURCE_DIR}/tests/cli_smoke.sh"
+                --binary $<TARGET_FILE:${PROJECT_NAME}>
+                --source-dir "${CMAKE_CURRENT_SOURCE_DIR}"
+        DEPENDS ${PROJECT_NAME}
+        USES_TERMINAL
+        COMMENT "Running CLI smoke tests"
+    )
+else()
+    message(STATUS "bash not found: the cli_smoke target and test are disabled")
+endif()
+

@@ -16,25 +16,26 @@
 ## Синтаксис
 
 ```text
-pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>]
+pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>] [--version]
 ```
 
 Параметры передаются парами `-ключ значение`. Значение должно идти
 следующим аргументом; форма `-ключ=значение` не поддерживается.
-Порядок параметров произвольный.
+Порядок параметров произвольный. Опция `--version` значения не требует.
 
 ## Параметры
 
 | Ключ | Тип `vhlibargs` | Обязательный | По умолчанию | Описание (`ShowUsage`) | Поле `VHAppCoreCfg` |
 |---|---|---|---|---|---|
-| `-fname` | `VHArgTypeString` | да | — (пусто) | `Source file` | `fnameSource` |
-| `-wndsz` | `VHArgTypeInteger` | нет | `128`, диапазон `2..256` | `Window size` | `subsize` |
-| `-outfolder` | `VHArgTypeString` | нет | пусто = текущая рабочая папка | `Output Files folder` | `dirOutput` |
+| `-fname` | `VHCLIArgStr` | да | — (пусто) | `Source file` | `fnameSource` |
+| `-wndsz` | `VHCLIArgInt` | нет | `128`, диапазон `2..256` | `Window size` | `subsize` |
+| `-outfolder` | `VHCLIArgStr` | нет | пусто = текущая рабочая папка | `Output Files folder` | `dirOutput` |
+| `--version` | `VHCLIArgOpt` | нет | `false` | `Application version` | — (печатает версию и `exit(0)`) |
 
 Имя приложения в usage: `pushk2scn1svg`; описание:
-`scan filter tool. V0.1.0`. Полная первая строка usage:
-`pushk2scn1svg scan filter tool. V0.1.0`.
-Версия `V0.1.0` берётся из `APP_VERSION`, который генерируется из
+`scan filter tool. V0.1.1`. Полная первая строка usage:
+`pushk2scn1svg scan filter tool. V0.1.1`.
+Версия `V0.1.1` берётся из `APP_VERSION`, который генерируется из
 `PROJECT_VERSION` в `CMakeLists.txt` (шаблон
 `src/mods/vhappcorecfg/app_version.hpp.in`).
 
@@ -43,8 +44,8 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>]
 Путь к исходному бинарному файлу. Должен быть непустым и указывать на
 существующий **обычный файл**: проверка выполняется через
 `std::filesystem::is_regular_file`, поэтому каталоги и специальные файлы
-(устройства, FIFO и т.п.) не принимаются. Тип `VHArgTypeString`, а не
-`VHArgTypeFileName`: ограничение `vhlibargs` на символы `< > % * ? :`
+(устройства, FIFO и т.п.) не принимаются. Тип `VHCLIArgStr`, а не
+`VHCLIArgFile`: ограничение `vhlibargs` на символы `< > % * ? :`
 не применяется, допустимость пути определяет файловая система.
 
 Размер исходного файла ограничен сверху: не более
@@ -56,13 +57,14 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>]
 ### `-wndsz`
 
 Размер окна сканирования в байтах: целое число `2..256`, по умолчанию `128`.
-Значение предварительно проверяется как обычное десятичное целое
-(`std::from_chars`, без завершающих символов); `abc`, `2x` и переполнение
-`int` отвергаются с сообщением `Invalid value for -wndsz: <value>` до
-вызова `vhlibargs`. В текущей реализации используется как **минимальный
-допустимый размер исходного файла** (`VHSrcDataArray::LoadSource`); на
-размеры блоков WND-документа не влияет — они жёстко заданы в `VHDocWnd`
-(`64 << row`).
+Формат и диапазон проверяет сам парсер (`VHCLIArgInt`): значение
+разбирается через `std::from_chars` внутри `vhlibargs` — завершающие
+символы (`2x`), нечисловые значения (`abc`) и переполнение `int`
+отвергаются, после чего проверяется диапазон `min..max`. Отдельной
+предварительной проверки в `ParseArgs` нет. В текущей реализации значение
+используется как **минимальный допустимый размер исходного файла**
+(`VHSrcDataArray::LoadSource`); на размеры блоков WND-документа не
+влияет — они жёстко заданы в `VHDocWnd` (`64 << row`).
 
 ### `-outfolder`
 
@@ -75,7 +77,7 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>]
 `std::filesystem` при создании перехватываются и также превращаются
 в ошибку. Принимаются относительные и абсолютные пути; завершающий
 разделитель пути допускается (на POSIX — `/`, на Windows — `/` или `\`).
-Тип `VHArgTypeString` — ограничения на символы, как у `-fname`,
+Тип `VHCLIArgStr` — ограничения на символы, как у `-fname`,
 не применяются.
 
 ## Правила разбора (`vhlibargs`)
@@ -90,13 +92,18 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>]
 - Если аргументов нет вообще (`argc < 2`), `ParseArgs` сам печатает usage
   один раз и завершается ошибкой (код `1`); `ParseCommandLine` в этом случае
   не вызывается.
-- Для `-wndsz` значение сначала проверяется в `ParseArgs` через
-  `std::from_chars`: токен должен целиком быть десятичным целым. Нечисловое
-  значение (`abc`), завершающие символы (`2x`) и переполнение `int`
-  отвергаются сообщением `Invalid value for -wndsz: <value>` (код `1`) без
-  исключений. Затем `vhlibargs` преобразует значение через `std::stoi`;
-  выход за диапазон `2..256` — ошибка парсера. Исключения `std::stoi`
-  дополнительно перехватываются на случай будущих целочисленных ключей.
+- `--version` — опция (`VHCLIArgOpt`), значение не требуется. Если опция
+  присутствует, `ParseArgs` печатает `APP_VERSION` и завершает процесс
+  с кодом `0`.
+- Для `-wndsz` (`VHCLIArgInt`) значение разбирает сам `vhlibargs`:
+  `std::from_chars` (токен целиком, без завершающих символов, без
+  переполнения `int`), затем проверяется диапазон `2..256`. Неверное
+  значение печатается как `Invalid parameter value for key -wndsz` вместе
+  с `Error processing argv '<value>'`, после чего `ParseArgs` возвращает
+  `Error parsing command line` (код `1`). Отдельной предварительной
+  проверки в `ParseArgs` нет.
+- `ParseCommandLine` объявлен `noexcept` и сам перехватывает исключения,
+  поэтому `ParseArgs` не содержит `try/catch` вокруг разбора.
 
 ## Валидация и коды ошибок
 
@@ -105,7 +112,7 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>]
 | Проверка | Сообщение | Код `ParseArgs` |
 |---|---|---|
 | Ошибка синтаксиса/разбора `vhlibargs` | `Error parsing command line` | `1` |
-| `-wndsz` не является десятичным целым или переполняет `int` | `Invalid value for -wndsz: <value> (expected integer 2..256)` | `1` |
+| `-wndsz` не является десятичным целым, переполняет `int` или выходит за `2..256` | `Invalid parameter value for key -wndsz` + `Error processing argv '<value>'`, затем `Error parsing command line` | `1` |
 | Пустой `-fname` | `Parse args issue` + usage | `1` |
 | `-fname` не существует, это каталог или специальный файл | `Wrong input file <path>` | `3` |
 | Размер `-fname` больше `MAX_SOURCE_SIZE` (32 768) | `Source file too large <path> (max 32768 bytes)` | `5` |
@@ -167,3 +174,11 @@ fnameDNARel = <out>_dna_rel.svg
 - Детали CLI перенесены сюда из `VHAppCoreCfg.md` и `VHAppCore.md`;
   в описаниях классов остались только ссылки. Корневой `README.md`
   содержит краткую справку и синхронизирован с этим документом.
+
+## Автоматическая проверка
+
+Требования этого документа проверяются скриптом `tests/cli_smoke.sh`
+(цель CMake `cli_smoke`, тест `ctest -R cli_smoke`): коды выхода для всех
+сценариев, наличие и целостность трёх SVG, соответствие `--version`
+значению `PROJECT_VERSION`, независимость WND-документа от `-wndsz`.
+Результаты пишутся в `tmp/test-run/SUMMARY.md`.

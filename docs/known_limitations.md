@@ -43,7 +43,10 @@ The code is a working prototype; the following items are known.
 
 **Quality gates**
 
-- No unit tests, no golden-file/SVG regression tests, no CI configuration.
+- No unit tests and no CI configuration; only the CLI smoke test
+  `tests/cli_smoke.sh` (`cmake --build build --target cli_smoke`) covers the
+  command-line contract, artifacts and exit codes. There are no golden-file
+  SVG regression tests.
 - No compiler warning flags in `CMakeLists.txt`; a strict build with
   `-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wunused -Wnon-virtual-dtor`
   emits 76 warnings in first-party code, mostly

@@ -3,7 +3,9 @@
 [![C++](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://isocpp.org/)
 [![CMake](https://img.shields.io/badge/CMake-3.16+-green.svg)](https://cmake.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/Version-0.1.0-orange.svg)](https://github.com/vigatron/pushk2scn1svg/releases)
+[![Version](https://img.shields.io/badge/Version-0.1.1-orange.svg)](https://github.com/vigatron/pushk2scn1svg/releases)
+[![Author](https://img.shields.io/badge/Author-V01G04A81-blueviolet.svg)](https://github.com/vigatron)
+[![Date](https://img.shields.io/badge/Date-2026--11--13-lightgrey.svg)](https://github.com/vigatron/pushk2scn1svg/releases)
 
 **Tool name** `pushk2scn1svg`
 
@@ -11,18 +13,20 @@ Author : V01G04A81 Viktor Glebov
 Source code : https://github.com/vigatron/pushk2scn1svg  
 License : MIT
 
+## Description
+
 **Binary structure scanner that renders SVG "DNA" fingerprints and windowed byte-statistics reports.**
 
 `pushk2scn1svg` reads a raw binary file (sprite sheets, tile cells, ROM dumps,
 packed blobs — anything) and produces three self-contained SVG documents that
 make the internal structure of the bytes visible to the human eye.
 
-- Version: `0.1.0` (prototype, pre-1.0)
+- Version: `0.1.1`
 - Standard: C++17, CMake >= 3.16, no runtime dependencies
 - Third-party code: four read-only git submodules under `src/extmods/`
-- Tested on Linux x86-64; Windows code paths exist but are not verified
-
-## 1. What the tool does
+  (see [External Dependencies](#external-dependencies))
+- Tested on Linux x86-64; Windows code paths exist in `vhlibfsys` but are not
+  verified
 
 For every byte value `0..255` the tool records where that value appears in the
 source buffer, in two coordinate spaces:
@@ -41,32 +45,7 @@ Typical uses: inspecting tile/sprite data (`data/*.cells`) before writing a
 decoder; comparing two versions of the same asset (SHA-256 is printed on the
 DNA sheets); finding padding, alignment and repetition in packed formats.
 
-## 2. Build
-
-Requirements: a C++17 compiler, CMake >= 3.16, `git`.
-
-```sh
-git clone --recurse-submodules <repo-url> pushk2scn1svg
-cd pushk2scn1svg
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-```
-
-The executable is `build/pushk2scn1svg`. If submodules were not cloned:
-
-```sh
-git submodule update --init --recursive
-```
-
-Notes:
-
-- `CMAKE_BUILD_TYPE` is not forced by `CMakeLists.txt`; without an explicit
-  `Release` the build is unoptimised. `CMAKE_EXPORT_COMPILE_COMMANDS` is on, so
-  `build/compile_commands.json` is available for clangd and IDE integration.
-- The four submodules (`vhlibplatform`, `vhlibargs`, `vhlibfsys`, `vhlibsvg`)
-  are read-only dependencies and are never modified by this project.
-
-## 3. Usage
+## Command Line
 
 ```text
 pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>]
@@ -77,14 +56,15 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>]
 | `-fname` | — (required) | Path to the binary file to analyse. |
 | `-wndsz` | `128` | Window size in bytes, range `2..256`. |
 | `-outfolder` | current directory | Folder for the three output SVG files. Created automatically (including nested paths) if missing. |
+| `--version` | — | Prints the application version and exits. |
 
 `-fname` must point to an existing regular file no larger than 32 768 bytes
 (32 KiB); larger files are rejected before the output folder is created.
 `-wndsz` must be a plain decimal integer: `abc`, `2x` and `int` overflow are
-rejected, and values outside `2..256` are rejected by the argument parser.
-`-outfolder` is created automatically, including missing parent directories;
-if creation fails, the tool exits with code `1`. Full CLI rules are in
-[`rules/CMDLine.md`](rules/CMDLine.md).
+rejected by the argument parser, and values outside `2..256` are rejected by
+the parser's range check. `-outfolder` is created automatically, including
+missing parent directories; if creation fails, the tool exits with code `1`.
+Full CLI rules are in [`rules/CMDLine.md`](rules/CMDLine.md).
 
 ```sh
 ./build/pushk2scn1svg -fname data/backobjs_recombo.cells -wndsz 128
@@ -101,18 +81,48 @@ Data successfully saved to backobjs_recombo.cells_dna_rel.svg
 ```
 
 Exit code `0` means all three documents were produced. Phase failures return
-distinct non-zero codes: `1` command line, `3` source load, `4` ABS scan, `5`
-REL scan, `6` WND render, `7` DNA ABS render, `8` DNA REL render.
+distinct non-zero codes: `1` command line, `3` source load, `4` ABS scan,
+`5` REL scan, `6` WND render, `7` DNA ABS render, `8` DNA REL render.
 
 `-wndsz` doubles as a minimum accepted source size and has no effect on the
 window sheets: block sizes are hard-coded to `64, 128, 256, 512`.
 
-## 4. Output documents
+## External Dependencies
+
+All third-party code is vendored as read-only git submodules under
+`src/extmods/` and linked as static libraries. None of them may be edited.
+
+| Library | Version | Pinned commit | Source |
+|---|---|---|---|
+| `vhlibplatform` | 0.5.0 | `9f5ed6b` | https://github.com/vigatron/vhlibplatform |
+| `vhlibargs` | 0.2.1 | `6c1a9e8` | https://github.com/vigatron/vhlibargs |
+| `vhlibfsys` | 0.1.4 | `a3ec222` | https://github.com/vigatron/vhlibfsys |
+| `vhlibsvg` | 0.1.0 | `5c6882f` | https://github.com/vigatron/vhlibsvg |
+
+What each submodule provides:
+
+- `vhlibplatform` — `verr` / `vok` error codes, `VHBits`, assertions.
+- `vhlibargs` — the command-line parser (`VHCmdLineParser`, `VHCLIArgStr`,
+  `VHCLIArgInt`, `VHCLIArgOpt`).
+- `vhlibfsys` — `VHFile` and the `VHFSYS` static helpers (file/dir existence,
+  recursive directory creation, filename extraction).
+- `vhlibsvg` — `VHSVG`, `VHSVGRect` and string tools.
+
+`.gitmodules` pins `branch = main` for every submodule, so
+`git submodule update --remote` is safe to use. Updating a pin is a normal
+code change: rebuild and rerun the CLI checks afterwards.
+
+## Build
+
+Build instructions (requirements, clone with submodules, configure, build
+notes and a smoke test) are in **[docs/build.md](docs/build.md)**.
+
+## Output documents
 
 All three files are plain SVG with absolute coordinates, no external assets
-and no embedded fonts. User-visible strings (source file name and captions)
-are XML-escaped before insertion, so names containing `&`, `<`, `>` or quotes
-produce valid XML.
+and no embedded fonts. User-visible strings on the DNA sheets (source file
+name and captions) are XML-escaped before insertion, so names containing `&`,
+`<`, `>` or quotes produce valid XML.
 
 - `<base>_wnd.svg` — window sheet: canvas 3200 x 2400 px, 100 px border, 2 x 4
   grid of block-size rows (left column: Section view, right column: Density
@@ -126,14 +136,15 @@ produce valid XML.
 DNA sheet footers carry the source file name, size in bytes, SHA-256 (lower-case
 hex, 64 characters) and local date/time in `%d-%b-%Y %H:%M` format.
 
-## 5. How it works
+## How it works
 
 The pipeline is short and single-threaded:
 
-1. **Parse CLI.** `VHAppCoreCfg::ParseArgs()` strictly validates `-wndsz`,
-   checks that `-fname` is a regular file of at most 32 768 bytes, validates
-   `-outfolder`, creates the output folder if needed, and derives the three
-   output names.
+1. **Parse CLI.** `VHAppCoreCfg::ParseArgs()` registers the keys with
+   `vhlibargs`, which validates `-wndsz` (plain decimal integer, range
+   `2..256`), checks that `-fname` is a regular file of at most 32 768 bytes,
+   validates `-outfolder`, creates the output folder if needed, and derives
+   the three output names.
 2. **Load.** `VHAppCore::LoadSource()` delegates to
    `VHSrcDataArray::LoadSource()`, which reads the whole file in binary mode
    into `std::vector<uint8_t>`, records the size and computes SHA-256. The
@@ -153,7 +164,7 @@ The pipeline is short and single-threaded:
    a vertical line.
 8. **Save.** Each document is accumulated in memory and written in one pass
    through `VHSvgTools::Save()`, which checks that the output file exists and
-   ends with `</svg>`. Failed writes now produce exit codes `6`/`7`/`8` instead
+   ends with `</svg>`. Failed writes produce exit codes `6`/`7`/`8` instead
    of a silent success.
 
 **Fingerprint storage.** `VHKeyFingerPrint` owns a 4096-byte bit set
@@ -166,7 +177,7 @@ roughly 2 MB of scan state in total.
 of distinct values (capped at 255). Cost is linear in block size, so scanning
 the file at four block sizes costs about four linear passes.
 
-## 6. Architecture
+## Architecture
 
 The project is split into small modules, one folder per component, under
 `src/mods/`. The entry point `src/main.cpp` only wires `VHAppCore` calls.
@@ -203,8 +214,9 @@ Layering rules: `datasource` and `widerange` know nothing about SVG;
 and the two generators do not know each other. Both use `VHSvgTools` for
 XML-safe text and verified saving; `vhappcore` knows all of them.
 
-## 7. Documentation
+## Documentation
 
+- [Build](docs/build.md) — requirements, configure, build, smoke test.
 - [Class reference](docs/class_reference.md) — per-class responsibilities and
   API.
 - [Performance](docs/performance.md) — measured wall time, memory and output
@@ -213,8 +225,10 @@ XML-safe text and verified saving; `vhappcore` knows all of them.
   invariants.
 - [Known limitations](docs/known_limitations.md) — current known issues.
 - [Troubleshooting](docs/troubleshooting.md) — message / symptom table.
+- [CLI smoke test](tests/cli_smoke.sh) — automated check of the CLI contract
+  (`cmake --build build --target cli_smoke`).
 
-## 8. Repository layout
+## Repository layout
 
 ```text
 CMakeLists.txt              build definition
@@ -223,6 +237,7 @@ AGENTS.md                   rules for contributors / AI agents
 data/                       sample binary assets
 docs/                       deep-dive documentation
 rules/                      per-class requirement documents
+tests/                      CLI smoke test (tests/cli_smoke.sh)
 src/main.cpp                entry point
 src/mods/                   first-party modules
   vhappcore/                application state
@@ -244,11 +259,11 @@ src/extmods/                read-only git submodules
   vhlibsvg/                 VHSVG, VHSVGRect, string tools
 ```
 
-## 9. Performance
+## Performance
 
 See [Performance](docs/performance.md) for details.
 
-## 10. Conventions
+## Conventions
 
 - C++17, `#pragma once`, no exceptions thrown explicitly in project code;
   errors use `verr` / `vok` / `verror()` / `verrmsg()` from `vhlibplatform`.
@@ -264,4 +279,4 @@ See [Performance](docs/performance.md) for details.
 
 This project is distributed under the [MIT License](https://opensource.org/licenses/MIT).
 
-(С) Viktor Glebov 2026 V01G04A81
+Copyright 2026 V01G04A81

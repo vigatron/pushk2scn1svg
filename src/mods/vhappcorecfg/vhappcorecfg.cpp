@@ -1,9 +1,6 @@
 #include "vhappcorecfg/vhappcorecfg.hpp"
 
-#include <charconv>
-#include <exception>
 #include <filesystem>
-#include <string_view>
 #include <system_error>
 
 #include "app_version.hpp"
@@ -13,51 +10,6 @@
 
 
 using namespace VHArgsParser;
-
-/**
- * @brief Checks that a token is a plain decimal integer.
- *
- * The vhlibargs parser uses std::stoi(), which accepts trailing garbage
- * ("2x" becomes 2) and throws on non-numeric input. This pre-check uses
- * std::from_chars() so malformed values are rejected without exceptions.
- *
- * @param text Token to check.
- * @return true if the whole token is a decimal integer.
- */
-static bool IsStrictInteger(const std::string &text)
-{
-    if (text.empty())
-        return false;
-
-    int value = 0;
-    const char *begin = text.data();
-    const char *end = begin + text.size();
-    const std::from_chars_result res = std::from_chars(begin, end, value);
-    return res.ec == std::errc() && res.ptr == end;
-}
-
-/**
- * @brief Validates the -wndsz value before the generic parser sees it.
- *
- * @param argc Number of command-line arguments.
- * @param argv Command-line arguments.
- * @param badvalue Receives the rejected token on failure.
- * @return true if -wndsz is absent, has no value, or its value is a plain
- * decimal integer; false otherwise.
- */
-static bool ValidateWindowSize(int argc, char *argv[], std::string &badvalue)
-{
-    for (int i = 1; i + 1 < argc; ++i)
-    {
-        if (std::string_view(argv[i]) != "-wndsz")
-            continue;
-
-        badvalue = argv[i + 1];
-        return IsStrictInteger(badvalue);
-    }
-
-    return true;
-}
 
 /**
  * @brief Joins an output folder and an output file name.
@@ -120,10 +72,10 @@ verr VHAppCoreCfg::ParseArgs(int argc, char *argv[])
 
     std::vector<VHArgTypeBase> arrcmd;
 
-    arrcmd.push_back(VHArgTypeOption("--version", "Application version", false));
-    arrcmd.push_back(VHArgTypeString("-fname", "", "Source file"));
-    arrcmd.push_back(VHArgTypeInteger("-wndsz", "Window size", 128, 2, 256));
-    arrcmd.push_back(VHArgTypeString("-outfolder", "", "Output Files folder"));
+    arrcmd.push_back(VHCLIArgOpt("--version", false, "Application version"));
+    arrcmd.push_back(VHCLIArgStr("-fname", "", "Source file"));
+    arrcmd.push_back(VHCLIArgInt("-wndsz", 128, 2, 256, "Window size"));
+    arrcmd.push_back(VHCLIArgStr("-outfolder", "", "Output Files folder"));
 
     // No arguments: show usage once and fail. VHCmdLineParser would also
     // print usage and return vok, which would make ParseArgs print it again.
@@ -134,25 +86,10 @@ verr VHAppCoreCfg::ParseArgs(int argc, char *argv[])
         return vok;
     }
 
-    // std::stoi inside vhlibargs accepts trailing characters and throws on
-    // non-numeric input; validate the only integer option up front.
-    std::string badwndsz;
-    if (!ValidateWindowSize(argc, argv, badwndsz))
-    {
-        std::cout << "Invalid value for -wndsz: " << badwndsz
-                  << " (expected integer 2..256)" << std::endl;
-        return verror(1);
-    }
-
+    // vhlibargs validates -wndsz strictly: std::from_chars, no trailing
+    // characters, no int overflow, plus the 2..256 range check.
     // Wrong args or syntax error ?
-    try
-    {
-        if (vok != cmdline.ParseCommandLine(arrcmd, argc, argv))
-        {
-            return verrmsg(1, "Error parsing command line");
-        }
-    }
-    catch (const std::exception &)
+    if (vok != cmdline.ParseCommandLine(arrcmd, argc, argv))
     {
         return verrmsg(1, "Error parsing command line");
     }

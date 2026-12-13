@@ -1,12 +1,16 @@
 [submodule "src/extmods/vhlibplatform"]
 	path = src/extmods/vhlibplatform
 	url = https://github.com/vigatron/vhlibplatform
+	branch = main
 [submodule "src/extmods/vhlibargs"]
 	path = src/extmods/vhlibargs
 	url = https://github.com/vigatron/vhlibargs
+	branch = main
 [submodule "src/extmods/vhlibfsys"]
 	path = src/extmods/vhlibfsys
 	url = https://github.com/vigatron/vhlibfsys
+	branch = main
 [submodule "src/extmods/vhlibsvg"]
 	path = src/extmods/vhlibsvg
 	url = https://github.com/vigatron/vhlibsvg
+	branch = main

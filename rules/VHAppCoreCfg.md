@@ -37,7 +37,7 @@
 
 | Сигнатура | Описание |
 |---|---|
-| `verr ParseArgs(int argc, char *argv[])` | Реализует требования [CMDLine.md](CMDLine.md): предварительно проверяет `-wndsz` через `std::from_chars`, разбирает `argv` через `VHArgsParser::VHCmdLineParser` (`vhlibargs`), проверяет `-fname` (`std::filesystem::is_regular_file` и размер не больше `VHSrcDataArray::MAX_SOURCE_SIZE`) и создаёт `-outfolder` при отсутствии (`VHFSYS::CreateNestedDir`), заполняет поля конфига. Имена выходных файлов формируются из `std::filesystem::path(fnameSource).filename()` и `dirOutput`. Возвращает `vok` или ошибку (`verrmsg(1, ...)`, `verrmsg(3, ...)`, `verrmsg(4, ...)`, `verrmsg(5, ...)`). |
+| `verr ParseArgs(int argc, char *argv[])` | Реализует требования [CMDLine.md](CMDLine.md): регистрирует ключи `VHCLIArgOpt`/`VHCLIArgStr`/`VHCLIArgInt` и разбирает `argv` через `VHArgsParser::VHCmdLineParser` (`vhlibargs`), который сам проверяет формат и диапазон `-wndsz`; проверяет `-fname` (`std::filesystem::is_regular_file` и размер не больше `VHSrcDataArray::MAX_SOURCE_SIZE`) и создаёт `-outfolder` при отсутствии (`VHFSYS::CreateNestedDir`), заполняет поля конфига. Имена выходных файлов формируются из `std::filesystem::path(fnameSource).filename()` и `dirOutput`. Возвращает `vok` или ошибку (`verrmsg(1, ...)`, `verrmsg(3, ...)`, `verrmsg(4, ...)`, `verrmsg(5, ...)`). |
 
 ## Связи / Зависимости
 
@@ -63,8 +63,9 @@ if (vok != appcore.appcfg.ParseArgs(argc, argv))
   каталогами (`VHFSYS::CreateNestedDir`); если создание не удалось,
   `ParseArgs` возвращает ошибку (код `4`).
 - Метод `ParseArgs` зависит от конкретной реализации `vhlibargs` — тестирование возможно только через передачу `argc/argv`. Особенности парсера и полный список правил — в [CMDLine.md](CMDLine.md).
-- `-fname` описан как `VHArgTypeString`, поэтому фильтр запрещённых
+- `-fname` описан как `VHCLIArgStr`, поэтому фильтр запрещённых
   символов `vhlibargs` (`< > % * ? :`) не действует; путь проверяется
   средствами `std::filesystem`.
-- `-wndsz` проверяется до `vhlibargs`, чтобы исключить исключения
-  `std::stoi` и приём значений с завершающими символами (`2x`).
+- `-wndsz` (`VHCLIArgInt`) валидируется самим `vhlibargs`: `std::from_chars`
+  без завершающих символов и без переполнения `int`, затем диапазон
+  `2..256`. Предварительной проверки в `ParseArgs` нет.
