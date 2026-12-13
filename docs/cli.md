@@ -37,9 +37,9 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>] [--ve
 | `--version` | `VHCLIArgOpt` | нет | `false` | `Application version` | — (печатает версию и `exit(0)`) |
 
 Имя приложения в usage: `pushk2scn1svg`; описание:
-`scan filter tool. V0.1.1`. Полная первая строка usage:
-`pushk2scn1svg scan filter tool. V0.1.1`.
-Версия `V0.1.1` берётся из `APP_VERSION`, который генерируется из
+`scan filter tool. V0.2.0`. Полная первая строка usage:
+`` `pushk2scn1svg` scan filter tool. V0.2.0 ``.
+Версия `V0.2.0` берётся из `APP_VERSION`, который генерируется из
 `PROJECT_VERSION` в `CMakeLists.txt` (шаблон
 `src/mods/vhappcorecfg/app_version.hpp.in`).
 
@@ -53,8 +53,9 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>] [--ve
 не применяется, допустимость пути определяет файловая система.
 
 Размер исходного файла ограничен сверху: не более
-`VHSrcDataArray::MAX_SOURCE_SIZE` = **32 768 байт (32 КиБ)**. Ограничение
-следует из хранения позиций в `uint16_t` (`VHKeyFingerPrint::MAX_RANGE`).
+`VHSrcDataArray::MAX_SOURCE_SIZE` = **65 536 байт (64 КиБ)**. Ограничение
+равно размеру битового набора `VHKeyFingerPrint::MAX_RANGE` (позиции хранятся
+в `size_t`, поэтому 16-битного потолка больше нет).
 Файл большего размера отвергается в `ParseArgs` до создания папки вывода;
 та же проверка повторяется в `VHSrcDataArray::LoadSource`.
 
@@ -94,8 +95,8 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>] [--ve
 - Аргументы без префикса `-` (позиционные) собираются парсером, но
   `ParseArgs` их не читает и не отвергает.
 - Если аргументов нет вообще (`argc < 2`), `ParseArgs` сам печатает usage
-  один раз и завершается ошибкой (код `1`); `ParseCommandLine` в этом случае
-  не вызывается.
+  один раз и завершает процесс с кодом `0` (вывод справки, как `--version`);
+  `ParseCommandLine` в этом случае не вызывается.
 - `--version` — опция (`VHCLIArgOpt`), значение не требуется. Если опция
   присутствует, `ParseArgs` печатает `APP_VERSION` и завершает процесс
   с кодом `0`.
@@ -119,14 +120,14 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>] [--ve
 | `-wndsz` не является десятичным целым, переполняет `int` или выходит за `2..256` | `Invalid parameter value for key -wndsz` + `Error processing argv '<value>'`, затем `Error parsing command line` | `1` |
 | Пустой `-fname` | `Parse args issue` + usage | `1` |
 | `-fname` не существует, это каталог или специальный файл | `Wrong input file <path>` | `3` |
-| Размер `-fname` больше `MAX_SOURCE_SIZE` (32 768) | `Source file too large <path> (max 32768 bytes)` | `5` |
+| Размер `-fname` больше `MAX_SOURCE_SIZE` (65 536) | `Source file too large <path> (max 65536 bytes)` | `5` |
 | `-outfolder` не удалось создать (нет прав, путь занят файлом и т.п.) | `Can't create output folder <path>` | `4` |
 
 `main.cpp` на любую ошибку `ParseArgs` возвращает `verror(1)`, поэтому код
 завершения процесса для всех ошибок CLI — `1`; коды `3`/`4`/`5` доступны
 только как результат самого метода. Если файл вырос между `ParseArgs` и
 загрузкой, `VHSrcDataArray::LoadSource` повторно отвергает его с сообщением
-`File too large <path> (max 32768 bytes)`, и `main` завершается с кодом `3`.
+`File too large <path> (max 65536 bytes)`, и `main` завершается с кодом `3`.
 
 ## Формирование имён выходных файлов
 
@@ -183,8 +184,9 @@ fnameDNARel = <out>_dna_rel.svg
 
 ## Автоматическая проверка
 
-Требования этого документа проверяются скриптом `tests/cli_smoke.sh`
+Требования этого документа проверяются скриптом `tests/test_cli_smoke.py`
 (цель CMake `cli_smoke`, тест `ctest -R cli_smoke`): коды выхода для всех
 сценариев, наличие и целостность трёх SVG, соответствие `--version`
 значению `PROJECT_VERSION`, независимость WND-документа от `-wndsz`.
-Результаты пишутся в `tmp/test-run/SUMMARY.md`.
+Результаты пишутся в `tmp/test-run/SUMMARY.md`. В GitHub Actions тот же
+тест запускается для gcc/clang в Debug и Release (`.github/workflows/ci.yml`).

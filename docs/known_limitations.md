@@ -34,8 +34,12 @@ The code is a working prototype; the following items are known.
 - Reports are written to the current working directory by default, never next
   to the source; use `-outfolder` to select another folder (created if missing).
 - Every mark in the DNA map produces its own `<line>` element: a 16 384-byte
-  input already produces a 1.3 MB document; identical x positions are not
-  merged.
+  input already produces a 1.3 MB document and the 65 536-byte limit produces
+  about 5.4 MB; identical x positions are not merged.
+- Each `VHWideRangeScan` allocates 256 bit sets of the full `MAX_RANGE`
+  (8 KiB each, ~2 MB per scan) in its constructor, regardless of the actual
+  input size; the application keeps two scans alive, so ~4 MB are reserved even
+  for a 128-byte file.
 - The window sheet header is empty; source name, size and hash are not printed.
 - The types legend requests the `noto` font family, which may be unavailable
   and fall back to a default font. The only localised string is
@@ -43,10 +47,11 @@ The code is a working prototype; the following items are known.
 
 **Quality gates**
 
-- No unit tests and no CI configuration; only the CLI smoke test
-  `tests/cli_smoke.sh` (`cmake --build build --target cli_smoke`) covers the
-  command-line contract, artifacts and exit codes. There are no golden-file
-  SVG regression tests.
+- No unit tests; the CLI smoke test `tests/test_cli_smoke.py`
+  (`cmake --build build --target cli_smoke`) covers the command-line contract,
+  artifacts and exit codes. GitHub Actions runs it for gcc/clang in Debug and
+  Release (`.github/workflows/ci.yml`). There are no golden-file SVG
+  regression tests.
 - No compiler warning flags in `CMakeLists.txt`; a strict build with
   `-Wall -Wextra -Wpedantic -Wconversion -Wshadow -Wunused -Wnon-virtual-dtor`
   emits 76 warnings in first-party code, mostly

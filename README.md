@@ -2,8 +2,9 @@
 
 [![C++](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://isocpp.org/)
 [![CMake](https://img.shields.io/badge/CMake-3.16+-green.svg)](https://cmake.org/)
+[![CI](https://github.com/vigatron/pushk2scn1svg/actions/workflows/ci.yml/badge.svg)](https://github.com/vigatron/pushk2scn1svg/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Version](https://img.shields.io/badge/Version-0.1.1-orange.svg)](https://github.com/vigatron/pushk2scn1svg/releases)
+[![Version](https://img.shields.io/badge/Version-0.2.0-orange.svg)](https://github.com/vigatron/pushk2scn1svg/releases)
 [![Author](https://img.shields.io/badge/Author-V01G04A81-blueviolet.svg)](https://github.com/vigatron)
 [![Date](https://img.shields.io/badge/Date-2026--11--13-lightgrey.svg)](https://github.com/vigatron/pushk2scn1svg/releases)
 
@@ -21,12 +22,21 @@ License : MIT
 packed blobs — anything) and produces three self-contained SVG documents that
 make the internal structure of the bytes visible to the human eye.
 
-- Version: `0.1.1`
+- Version: `0.2.0`
 - Standard: C++17, CMake >= 3.16, no runtime dependencies
 - Third-party code: four read-only git submodules under `src/extmods/`
   (see [External Dependencies](#external-dependencies))
 - Tested on Linux x86-64; Windows code paths exist in `vhlibfsys` but are not
   verified
+
+
+
+*window sheet* is produced: the data is split into blocks of
+64, 128, 256 and 512 bytes, and every block is reduced to a few statistics
+(min, max, range, number of distinct values, histogram).
+
+![DNA spectrum example](docs/example7dnaspc.png)
+
 
 For every byte value `0..255` the tool records where that value appears in the
 source buffer, in two coordinate spaces:
@@ -34,12 +44,15 @@ source buffer, in two coordinate spaces:
 - **ABS** — absolute offsets from the start of the file;
 - **REL** — offsets counted from the first occurrence of the same value.
 
-Positions are stored as one bit set per value (32 768 positions max) and
+Positions are stored as one bit set per value (65 536 positions max) and
 rendered as one horizontal "chromosome" row per byte value.
 
-In addition a *window sheet* is produced: the data is split into blocks of
-64, 128, 256 and 512 bytes, and every block is reduced to a few statistics
-(min, max, range, number of distinct values, histogram).
+| ![DNA ABS](docs/example7dnaabs.png) | ![DNA REL](docs/example7dnarel.png) |
+|---|---|
+| ABS — absolute positions | REL — offsets from the first occurrence |
+
+
+
 
 Typical uses: inspecting tile/sprite data (`data/*.cells`) before writing a
 decoder; comparing two versions of the same asset (SHA-256 is printed on the
@@ -58,8 +71,8 @@ pushk2scn1svg -fname <source-file> [-wndsz <2..256>] [-outfolder <folder>]
 | `-outfolder` | current directory | Folder for the three output SVG files. Created automatically (including nested paths) if missing. |
 | `--version` | — | Prints the application version and exits. |
 
-`-fname` must point to an existing regular file no larger than 32 768 bytes
-(32 KiB); larger files are rejected before the output folder is created.
+`-fname` must point to an existing regular file no larger than 65 536 bytes
+(64 KiB); larger files are rejected before the output folder is created.
 `-wndsz` must be a plain decimal integer: `abc`, `2x` and `int` overflow are
 rejected by the argument parser, and values outside `2..256` are rejected by
 the parser's range check. `-outfolder` is created automatically, including
@@ -142,15 +155,15 @@ The pipeline is short and single-threaded:
 
 1. **Parse CLI.** `VHAppCoreCfg::ParseArgs()` registers the keys with
    `vhlibargs`, which validates `-wndsz` (plain decimal integer, range
-   `2..256`), checks that `-fname` is a regular file of at most 32 768 bytes,
+   `2..256`), checks that `-fname` is a regular file of at most 65 536 bytes,
    validates `-outfolder`, creates the output folder if needed, and derives
    the three output names.
 2. **Load.** `VHAppCore::LoadSource()` delegates to
    `VHSrcDataArray::LoadSource()`, which reads the whole file in binary mode
    into `std::vector<uint8_t>`, records the size and computes SHA-256. The
-   same `[wndsz, 32 768]` size window is enforced here again.
+   same `[wndsz, 65 536]` size window is enforced here again.
 3. **Validate.** `VHAppCore::LoadSource()` checks that the buffer is at least
-   `-wndsz` bytes; the upper bound of 32 768 bytes (32 KiB) was enforced during
+   `-wndsz` bytes; the upper bound of 65 536 bytes (64 KiB) was enforced during
    loading.
 4. **Scan ABS.** `VHAppCore::ScanAbs()` runs the absolute scan: for each index
    `i`, `wscanabs[src[i]].putabs(i)`.
@@ -167,10 +180,10 @@ The pipeline is short and single-threaded:
    ends with `</svg>`. Failed writes produce exit codes `6`/`7`/`8` instead
    of a silent success.
 
-**Fingerprint storage.** `VHKeyFingerPrint` owns a 4096-byte bit set
-(`32 768 / 8`) plus first and last position. One `VHWideRangeScan` holds 256 of
-them, about 1 MB of heap per scan; the application keeps two scans alive, so
-roughly 2 MB of scan state in total.
+**Fingerprint storage.** `VHKeyFingerPrint` owns an 8192-byte bit set
+(`65 536 / 8`) plus first and last position (`size_t`). One `VHWideRangeScan`
+holds 256 of them, about 2 MB of heap per scan; the application keeps two scans
+alive, so roughly 4 MB of scan state in total.
 
 **Block statistics.** `VHBlockStat::scan()` walks a block once and computes
 `_min`, `_max`, a histogram `spc[256]` saturated at 255 and `wght` — the number
@@ -227,18 +240,20 @@ XML-safe text and verified saving; `vhappcore` knows all of them.
 - [Troubleshooting](docs/troubleshooting.md) — message / symptom table.
 - [CLI contract](docs/cli.md) — syntax, options, parsing rules, validation and
   exit codes (`rules/CMDLine.md` is a local pointer to it).
-- [CLI smoke test](tests/cli_smoke.sh) — automated check of the CLI contract
-  (`cmake --build build --target cli_smoke`).
+- [CLI smoke test](tests/test_cli_smoke.py) — automated check of the CLI contract
+  (`cmake --build build --target cli_smoke`); GitHub Actions runs it for
+  gcc/clang in Debug and Release (`.github/workflows/ci.yml`).
 
 ## Repository layout
 
 ```text
 CMakeLists.txt              build definition
 README.md                   this file
+.github/workflows/ci.yml    GitHub Actions CI (gcc/clang, Debug/Release)
 data/                       sample binary assets
 docs/                       deep-dive documentation (docs/cli.md — CLI contract)
 rules/                      per-class requirement documents (local only, not tracked)
-tests/                      CLI smoke test (tests/cli_smoke.sh)
+tests/                      CLI smoke test (tests/test_cli_smoke.py)
 src/main.cpp                entry point
 src/mods/                   first-party modules
   vhappcore/                application state

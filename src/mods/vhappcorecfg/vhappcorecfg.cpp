@@ -77,8 +77,9 @@ verr VHAppCoreCfg::ParseArgs(int argc, char *argv[])
     arrcmd.push_back(VHCLIArgInt("-wndsz", 128, 2, 256, "Window size"));
     arrcmd.push_back(VHCLIArgStr("-outfolder", "", "Output Files folder"));
 
-    // No arguments: show usage once and fail. VHCmdLineParser would also
-    // print usage and return vok, which would make ParseArgs print it again.
+    // No arguments: show usage once and exit with success (0), like
+    // --version. VHCmdLineParser would also print usage and return vok,
+    // which would make ParseArgs print it again.
     if (argc < 2)
     {
         cmdline.ShowUsage(arrcmd);

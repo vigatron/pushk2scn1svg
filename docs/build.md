@@ -67,12 +67,12 @@ returns exit code `0`. CLI rules and exit codes are documented in
 
 ## 6. Automated CLI smoke test
 
-`tests/cli_smoke.sh` checks the CLI contract from `docs/cli.md` against
-the built binary. It runs every sample from `data/`, all rejected cases,
-verifies the produced SVG (non-empty, well-formed, terminated by `</svg>`),
-the SHA-256 in the DNA footers, `-wndsz` independence of the window sheet,
-output repeatability, and that `--version` matches `PROJECT_VERSION` in
-`CMakeLists.txt`.
+`tests/test_cli_smoke.py` checks the CLI contract from `docs/cli.md` against the
+built binary. It runs every sample from `data/`, all rejected cases, verifies
+the produced SVG (non-empty, well-formed, terminated by `</svg>`), the SHA-256
+in the DNA footers, `-wndsz` independence of the window sheet, output
+repeatability, and that `--version` matches `PROJECT_VERSION` in
+`CMakeLists.txt`. Only the Python 3 standard library is required.
 
 ```sh
 # via the CMake target
@@ -82,11 +82,17 @@ cmake --build build --target cli_smoke
 ctest --test-dir build -R cli_smoke --output-on-failure
 
 # standalone (no CMake needed)
-./tests/cli_smoke.sh --binary build/pushk2scn1svg
+./tests/test_cli_smoke.py --binary build/pushk2scn1svg
 ```
 
 Results are written to `tmp/test-run/` (`SUMMARY.md`, `checks.log` and one
-folder per scenario); the script exits with `0` only if every check passed
-and `2` on a setup error. Options: `--binary PATH`, `--source-dir DIR`,
-`--out DIR`. `python3` and `sha256sum` are optional — the corresponding
-checks are skipped when they are missing.
+folder per scenario); the script exits with `0` only if every check passed,
+`1` if a check failed and `2` on a setup error. Options: `--binary PATH`,
+`--source-dir DIR`, `--out DIR`.
+
+## 7. Continuous integration
+
+`.github/workflows/ci.yml` builds the project on every push, pull request and
+manual dispatch, in a matrix of `gcc`/`clang` and `Release`/`Debug`. Each job
+checks out the submodules, runs the same `cli_smoke` test and publishes
+`SUMMARY.md`, `checks.log` and `07-integrity.txt` as workflow artifacts.

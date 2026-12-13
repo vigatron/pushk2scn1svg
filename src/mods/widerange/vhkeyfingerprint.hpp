@@ -15,6 +15,10 @@
  *
  * The bit array is always indexed in the selected coordinate space, so
  * status(pos) must be queried with the same kind of position that was stored.
+ *
+ * Positions are size_t, so the addressable range is not limited by a 16-bit
+ * index; MAX_RANGE (64 KiB) only bounds the bit set and MUST stay in sync with
+ * VHSrcDataArray::MAX_SOURCE_SIZE.
  */
 class VHKeyFingerPrint
 {
@@ -32,7 +36,7 @@ public:
      *
      * @param pos Absolute offset from the start of the scanned buffer.
      */
-    void putabs(uint16_t pos);
+    void putabs(size_t pos);
 
     /**
      * @brief Registers a relative position of the value.
@@ -43,7 +47,7 @@ public:
      *
      * @param pos Absolute offset of the occurrence in the scanned buffer.
      */
-    void putrel(uint16_t pos);
+    void putrel(size_t pos);
 
     /**
      * @brief Sets the bit at the given position in the scan coordinate space.
@@ -51,7 +55,7 @@ public:
      * @param pos Absolute position for absolute fingerprints, relative offset
      *            for relative fingerprints.
      */
-    void mark(uint16_t pos);
+    void mark(size_t pos);
 
     /**
      * @brief Returns the bit at the given position in the scan coordinate space.
@@ -60,7 +64,7 @@ public:
      *            for relative fingerprints.
      * @return true if the position is marked, false otherwise.
      */
-    bool status(uint16_t pos) const;
+    bool status(size_t pos) const;
 
     /**
      * @brief Returns true if at least one position was registered.
@@ -86,21 +90,21 @@ public:
      *
      * @return First occurrence position, 0 for an empty fingerprint.
      */
-    uint16_t getStartPos() const { return startpos; }
+    size_t getStartPos() const { return startpos; }
 
     /**
      * @brief Returns the absolute position of the last occurrence.
      *
      * @return Last occurrence position, 0 for an empty fingerprint.
      */
-    uint16_t getEndPos() const { return endpos; }
+    size_t getEndPos() const { return endpos; }
 
     /**
      * @brief Returns the distance between the last and the first occurrence.
      *
      * @return Range width in bytes, 0 for an empty fingerprint.
      */
-    uint16_t getSpan() const { return static_cast<uint16_t>(endpos - startpos); }
+    size_t getSpan() const { return endpos - startpos; }
 
     /**
      * @brief Returns the coordinate space used by the fingerprint.
@@ -109,14 +113,16 @@ public:
      */
     bool isRelative() const { return relmode; }
 
-    /// Maximum number of positions addressable by the bit set.
-    static const size_t MAX_RANGE = 32 * F1K;
+    /// Maximum number of positions addressable by the bit set (64 KiB).
+    static constexpr size_t MAX_RANGE = F64K;
+
+    static_assert(MAX_RANGE % 8 == 0, "MAX_RANGE must be a whole number of bytes");
 
 private:
     bool avail;
     bool relmode;
-    uint16_t startpos;
-    uint16_t endpos;
+    size_t startpos;
+    size_t endpos;
 
     std::vector<uint8_t> arr;
 };

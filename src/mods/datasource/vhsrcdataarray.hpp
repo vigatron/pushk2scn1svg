@@ -13,12 +13,14 @@ class VHSrcDataArray
 {
 public:
     /**
-     * @brief Maximum supported source size in bytes (32 KiB).
+     * @brief Maximum supported source size in bytes (64 KiB).
      *
-     * The limit follows from storing positions as uint16_t bit indices in
-     * VHKeyFingerPrint. Larger files are rejected before allocation.
+     * The limit bounds the bit set of VHKeyFingerPrint::MAX_RANGE, which must
+     * be kept equal to this value. Positions themselves are size_t, so the
+     * check exists only to keep the fingerprint bit sets at a known size;
+     * larger files are rejected before allocation.
      */
-    static constexpr size_t MAX_SOURCE_SIZE = F32K;
+    static constexpr size_t MAX_SOURCE_SIZE = F64K;
 
     /**
      * @brief Loads a source file into the internal buffer with size checks.
