@@ -1,2 +1,10 @@
 build
 tmp
+
+# Local-only agent instructions and per-class requirement documents.
+# Intentionally not tracked in git; kept on disk.
+/AGENTS.md
+/rules/
+
+# Python bytecode (tests/test_cli_smoke.py)
+__pycache__/

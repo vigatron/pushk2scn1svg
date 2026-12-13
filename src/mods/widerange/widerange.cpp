@@ -45,7 +45,7 @@ verr VHWideRangeScan::scanabs(const std::vector<uint8_t> &arrsrc)
     for (size_t idx = 0; idx < arrsrc.size(); idx++)
     {
         uint8_t sym = arrsrc[idx];
-        arrelms[sym].putabs(static_cast<uint16_t>(idx));
+        arrelms[sym].putabs(idx);
     }
 
     return vok;
@@ -75,7 +75,7 @@ verr VHWideRangeScan::scanrel(const std::vector<uint8_t> &arrsrc)
     for (size_t idx = 0; idx < arrsrc.size(); idx++)
     {
         uint8_t sym = arrsrc[idx];
-        arrelms[sym].putrel(static_cast<uint16_t>(idx));
+        arrelms[sym].putrel(idx);
     }
 
     return vok;

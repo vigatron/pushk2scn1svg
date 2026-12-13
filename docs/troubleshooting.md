@@ -2,9 +2,9 @@
 
 | Message / symptom | Cause and fix |
 |---|---|
-| `Source file too large <path> (max 32768 bytes)` | Input exceeds the 32 KiB limit of the `uint16_t` bit-index representation. Slice the file or analyse a smaller region. |
-| `File too large <path> (max 32768 bytes)` | The file grew after `ParseArgs` and was rejected again by `VHSrcDataArray::LoadSource` (exit code `3`). |
-| `Invalid value for -wndsz: <value>` | `-wndsz` is not a plain decimal integer (`abc`, `2x`) or overflows `int`. |
+| `Source file too large <path> (max 65536 bytes)` | Input exceeds the 64 KiB limit of the fingerprint bit set (`VHKeyFingerPrint::MAX_RANGE`). Slice the file or analyse a smaller region. |
+| `File too large <path> (max 65536 bytes)` | The file grew after `ParseArgs` and was rejected again by `VHSrcDataArray::LoadSource` (exit code `3`). |
+| `Invalid parameter value for key -wndsz` + `Error processing argv '<value>'` | `-wndsz` is not a plain decimal integer (`abc`, `2x`), overflows `int` or is outside `2..256`. Reported by `vhlibargs`; exit code `1`. |
 | `Minimal size less than N` | Source is smaller than `-wndsz` (default 128). Lower `-wndsz`, minimum 2. |
 | `Wrong input file <path>` | `-fname` does not exist or is not a regular file (directory, device, FIFO, ...). |
 | `Can't create output folder <path>` | `-outfolder` could not be created — check permissions or whether the path is occupied by a file. |

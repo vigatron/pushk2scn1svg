@@ -19,7 +19,7 @@ VHKeyFingerPrint::VHKeyFingerPrint()
  *
  * @param pos Absolute offset from the start of the scanned buffer.
  */
-void VHKeyFingerPrint::putabs(uint16_t pos)
+void VHKeyFingerPrint::putabs(size_t pos)
 {
     if (!avail)
     {
@@ -44,7 +44,7 @@ void VHKeyFingerPrint::putabs(uint16_t pos)
  *
  * @param pos Absolute offset of the occurrence in the scanned buffer.
  */
-void VHKeyFingerPrint::putrel(uint16_t pos)
+void VHKeyFingerPrint::putrel(size_t pos)
 {
     if (!avail)
     {
@@ -56,7 +56,7 @@ void VHKeyFingerPrint::putrel(uint16_t pos)
         return;
     }
 
-    mark(static_cast<uint16_t>(pos - startpos));
+    mark(pos - startpos);
 
     if (pos > endpos)
         endpos = pos;
@@ -67,9 +67,9 @@ void VHKeyFingerPrint::putrel(uint16_t pos)
  *
  * @param pos Absolute position or relative offset depending on the mode.
  */
-void VHKeyFingerPrint::mark(uint16_t pos)
+void VHKeyFingerPrint::mark(size_t pos)
 {
-    VHBits::BitSet(arr.data(), pos);
+    VHBits::BitSet(arr, pos);
 }
 
 /**
@@ -78,9 +78,9 @@ void VHKeyFingerPrint::mark(uint16_t pos)
  * @param pos Absolute position or relative offset depending on the mode.
  * @return true if the position is marked, false otherwise.
  */
-bool VHKeyFingerPrint::status(uint16_t pos) const
+bool VHKeyFingerPrint::status(size_t pos) const
 {
-    return VHBits::BitVal(arr.data(), pos);
+    return VHBits::BitVal(arr, pos);
 }
 
 /**
@@ -108,9 +108,7 @@ bool VHKeyFingerPrint::empty() const
  */
 void VHKeyFingerPrint::dump() const
 {
-    printf("[S %5u : E %3u] ", startpos, endpos);
-
-    const auto* bits = arr.data();
+    printf("[S %5zu : E %5zu] ", startpos, endpos);
 
     // In relative mode the bit set holds offsets from startpos, in absolute
     // mode it holds absolute positions; walk the matching range in both cases.
@@ -119,7 +117,7 @@ void VHKeyFingerPrint::dump() const
 
     for (size_t idx = from; idx <= to; idx++)
     {
-        if (VHBits::BitVal(bits, static_cast<int>(idx)))
+        if (VHBits::BitVal(arr, idx))
         {
             printf("%zu ", idx);
         }

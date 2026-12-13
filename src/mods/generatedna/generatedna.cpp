@@ -185,13 +185,12 @@ void VHDocDNA::Gen256Stat(
         //
         if (!empty)
         {
-            const size_t first = relmode ? 0u : static_cast<size_t>(obj.getStartPos());
-            const size_t last = relmode ? static_cast<size_t>(obj.getSpan())
-                                        : static_cast<size_t>(obj.getEndPos());
+            const size_t first = relmode ? 0u : obj.getStartPos();
+            const size_t last = relmode ? obj.getSpan() : obj.getEndPos();
 
             for (size_t idx = first; idx <= last; idx++)
             {
-                if (!obj.status(static_cast<uint16_t>(idx)))
+                if (!obj.status(idx))
                     continue;
 
                 const size_t dx = idx * cellw / wscan.width();

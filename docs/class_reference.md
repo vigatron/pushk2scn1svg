@@ -15,4 +15,7 @@
 | `VHLogger` | `vhlogger` | Diagnostic output (stdout or file). |
 | `VHSHA256` | `vhsha256` | SHA-256 of a byte vector. |
 
-Each class has a requirement document in `rules/` (index: `rules/README.md`). The documents are the source of truth for responsibilities and must be updated together with the code.
+Each class has a requirement document in the local `rules/` folder (index:
+`rules/README.md`, not tracked in git). The documents are the source of truth
+for responsibilities and must be updated together with the code. The CLI
+contract is published in [cli.md](cli.md).
